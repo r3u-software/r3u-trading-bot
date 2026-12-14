@@ -914,9 +914,22 @@ def check_live(cfg, log):
     key, secret = os.environ.get("COINS_API_KEY"), os.environ.get("COINS_API_SECRET")
     if not (key and secret):
         raise SystemExit("Put COINS_API_KEY and COINS_API_SECRET in .env first (see README).")
+    if key.lower().startswith("paste-") or secret.lower().startswith("paste-") or "your-" in key.lower():
+        raise SystemExit("The .env file still has the placeholder text. Replace it with the API key and secret "
+                         "that Coins.ph showed you (no quotes, no spaces), then run this again.")
     api = CoinsPH(key, secret, log=log)
     print("Clock offset (ms):", api.sync_time())
-    bal = api.balances()
+    try:
+        bal = api.balances()
+    except ApiError as e:
+        hint = ""
+        if "-2018" in str(e) or "does not exist" in str(e):
+            hint = "\nCoins.ph does not know this API key. Check COINS_API_KEY in .env: copy it again from Coins.ph, with no quotes or spaces."
+        elif "-1022" in str(e) or "ignature" in str(e):
+            hint = "\nThe signature was rejected. Check COINS_API_SECRET in .env: it must be the secret, not the key."
+        elif "-2015" in str(e) or "IP" in str(e):
+            hint = "\nCoins.ph refused this PC. Your public IP may have changed: update the IP whitelist on the key."
+        raise SystemExit(f"Coins.ph refused the key: {e}{hint}")
     nonzero = {a: v for a, v in bal.items() if v[0] or v[1]}
     print("Balances (free, locked):", nonzero or "all zero")
     info = {s["symbol"]: s for s in api.exchange_info()["symbols"]}

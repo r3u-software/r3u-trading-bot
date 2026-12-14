@@ -784,6 +784,30 @@ class Hardening(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
         print("  [hardening] the bat opens the GitHub page filled with this PC's address (local page if no PIN)")
 
+    def test_bad_key_is_a_clear_error(self):
+        import io, urllib.request
+        from coinsph import ApiError
+        api = CoinsPH("k" * 8, "s" * 8)
+
+        class Resp(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+        real = urllib.request.urlopen
+        urllib.request.urlopen = lambda *a, **k: Resp(b'{"code": -2018, "msg": "API-key does not exist."}')
+        try:
+            with self.assertRaises(ApiError) as cm:
+                api.balances()
+            self.assertIn("-2018", str(cm.exception))
+            # a normal reply that has no "code" is still returned as is
+            urllib.request.urlopen = lambda *a, **k: Resp(b'{"balances": [{"asset": "PHP", "free": "1", "locked": "0"}]}')
+            self.assertEqual(api.balances(), {"PHP": (1.0, 0.0)})
+        finally:
+            urllib.request.urlopen = real
+        print("  [hardening] a bad API key gives a clear error, not a crash")
+
     def test_switch_to_bigger_candles_looks_at_once(self):
         # Switching 1m -> 30m used to leave the bot silent until the next 30m candle started,
         # because the last 1m candle's start time was later than the current 30m candle's start.

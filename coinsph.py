@@ -70,7 +70,11 @@ class CoinsPH:
             self._last_call = time.time()
             try:
                 with urllib.request.urlopen(req, timeout=20) as r:
-                    return json.loads(r.read().decode())
+                    data = json.loads(r.read().decode())
+                # Coins.ph can answer HTTP 200 with {"code": -2018, "msg": "..."} for a bad key or request.
+                if isinstance(data, dict) and isinstance(data.get("code"), int) and data["code"] < 0:
+                    raise ApiError(400, json.dumps({"code": data["code"], "msg": data.get("msg", "")}))
+                return data
             except urllib.error.HTTPError as e:
                 body = e.read().decode(errors="replace")
                 if e.code in (429, 418):
