@@ -17,7 +17,7 @@
    It answers the dashboard's /api/* calls itself, so the normal dashboard shows the demo. */
 (function(){
 "use strict";
-const BASECFG = {"coins": ["BTCPHP", "ETHPHP", "XRPPHP", "SOLPHP", "DOGEPHP", "ADAPHP", "LINKPHP", "AVAXPHP", "BNBPHP", "SHIBPHP"], "paper_balance_quote": 10000, "risk": {"per_trade_pct": 10, "max_trade_quote": 2000, "max_risk_per_trade_pct": 1.0, "max_open_trades": 4, "daily_loss_limit_pct": 3.0, "min_24h_volume_quote": 1000000, "max_spread_pct": 0.25, "cooldown_minutes_after_loss": 60}, "strategy": {"ema_fast": 50, "ema_slow": 200, "trend_slope_bars": 10, "rsi_period": 14, "rsi_max": 40, "bb_period": 20, "bb_std": 2.0, "require_green_candle": true, "use_macd": true, "macd_fast": 12, "macd_slow": 26, "macd_signal": 9, "use_volume": true, "volume_period": 20, "volume_mult": 1.0, "atr_period": 14, "sl_atr": 1.5, "tp_atr": 2.5, "max_sl_pct": 3.0, "min_tp_pct": 0.6, "min_tp_fee_multiple": 3, "entry_timeout_minutes": 10, "max_hold_minutes": 240}, "fees": {"maker_pct": 0.1, "taker_pct": 0.15, "stop_slippage_pct": 0.15, "read_real_fees_in_live": true}};
+const BASECFG = {"coins": ["BTCPHP", "ETHPHP", "XRPPHP", "SOLPHP", "DOGEPHP", "ADAPHP", "LINKPHP", "BNBPHP", "SHIBPHP"], "paper_balance_quote": 10000, "risk": {"per_trade_pct": 10, "max_trade_quote": 2000, "max_risk_per_trade_pct": 1.0, "max_open_trades": 4, "daily_loss_limit_pct": 3.0, "min_24h_volume_quote": 1000000, "max_spread_pct": 0.25, "cooldown_minutes_after_loss": 60}, "strategy": {"ema_fast": 50, "ema_slow": 200, "trend_slope_bars": 10, "rsi_period": 14, "rsi_max": 40, "bb_period": 20, "bb_std": 2.0, "require_green_candle": true, "use_macd": true, "macd_fast": 12, "macd_slow": 26, "macd_signal": 9, "use_volume": true, "volume_period": 20, "volume_mult": 1.0, "atr_period": 14, "sl_atr": 1.5, "tp_atr": 2.5, "max_sl_pct": 3.0, "min_tp_pct": 0.6, "min_tp_fee_multiple": 3, "entry_timeout_minutes": 10, "max_hold_minutes": 240}, "fees": {"maker_pct": 0.1, "taker_pct": 0.15, "stop_slippage_pct": 0.15, "read_real_fees_in_live": true}};
 const TFM = {"1m":1,"2m":2,"3m":3,"5m":5,"10m":10,"15m":15,"30m":30};
 const NATIVE = ["1m","3m","5m","15m","30m"];
 const VOL_WINDOW_MAX = 600;
@@ -945,6 +945,11 @@ function renderHeader(){
   const bn=$("#banner"); const msg=FLASH.until>Date.now()?FLASH.text:D.paused_by_you?"⏸ New trades are paused. Open trades still have their target and stop watched.":s.halted_reason?"⏸ "+s.halted_reason:"";
   bn.style.display=msg?"block":"none";bn.textContent=msg;
 }
+function closestHint(){
+  const S=(D.signals&&D.signals.coins)||{}; const rows=Object.entries(S).filter(([k,v])=>v&&v.total).sort((a,b)=>b[1].passed-a[1].passed);
+  if(!rows.length)return "";
+  const [sym,v]=rows[0]; const miss=(v.checks||[]).filter(c=>!c.ok).map(c=>c.name);
+  return `<div style="margin-top:10px;font-size:12.5px">Watching ${rows.length} coins. Closest to a buy: <b>${esc(sym)}</b> ${v.passed}/${v.total}${miss.length?" · still missing: "+esc(miss.slice(0,3).join(", ")):""}. It can take hours for a setup to line up.</div>`}
 function renderOverview(){
   const s=D.status, eq=(D.equity||[]).map(p=>[p.t,p.equity]);
   const st=stats(D.trades||[],eq,s&&s.start_balance);
@@ -969,7 +974,7 @@ function renderOverview(){
       <div class="track"><div class="entry" style="left:${en}%"></div><div class="now" style="left:${pos}%"></div></div>
       <div class="ends num"><span>stop ${px(p.sl)}</span><span>entry ${px(p.entry)} · now ${px(p.price)}</span><span>target ${px(p.tp)}</span></div></div>`}).join("")+
     W.map(([sym,o])=>`<div class="ptk"><div class="top"><span class="sym">${esc(sym)}</span><span class="pill">buy order waiting</span></div><div class="ends num" style="margin-top:8px"><span>limit ${px(o.price)} · ${money(o.reserved)} ${Q}</span><span>placed ${ago(o.placed)}</span></div></div>`).join("")
-    :`<div class="empty">No open trades.<br>The bot buys only when every check passes.</div>`;
+    :`<div class="empty">No open trades.<br>The bot buys only when every check passes.${closestHint()}</div>`;
   $("#feedMini").innerHTML=feedHTML((D.decisions||[]).slice(-6).reverse())||`<div class="empty">Decisions will appear here once the bot runs.<br>Start it with <code>python bot.py</code></div>`;
   const by={};(D.trades||[]).forEach(t=>{by[t.symbol]=by[t.symbol]||[t.symbol,0,0];by[t.symbol][1]+=t.pnl;by[t.symbol][2]++});
   barChart($("#coinbars"),Object.values(by).sort((a,b)=>b[1]-a[1]).slice(0,10));

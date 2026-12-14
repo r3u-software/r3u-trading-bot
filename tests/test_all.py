@@ -716,6 +716,33 @@ class Hardening(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
         print("  [hardening] bad Content-Length and a missing page file are handled")
 
+    def test_history_pages_back_like_coinsph(self):
+        # Coins.ph ignores startTime and returns the latest 1000 candles; only endTime moves the window.
+        import time as _t
+        api = CoinsPH()
+        step = 900_000                                   # 15m
+        now = int(_t.time() * 1000) // step * step
+        allrows = [{"t": now - i * step, "o": 1.0, "h": 1.0, "l": 1.0, "c": 1.0, "v": 1.0, "qv": 1.0} for i in range(3000, -1, -1)]
+        calls = []
+
+        def fake(symbol, interval, limit=1000, start_time=None, end_time=None):
+            calls.append(end_time)
+            rows = [r for r in allrows if end_time is None or r["t"] <= end_time]
+            return rows[-limit:]
+        api._raw_klines = fake
+        out = api.history("BTCPHP", "15m", 20)           # 20 days = 1920 candles
+        self.assertGreaterEqual(len(out), 1900)
+        self.assertEqual(len({r["t"] for r in out}), len(out))
+        self.assertEqual([r["t"] for r in out], sorted(r["t"] for r in out))
+        self.assertGreater(len(calls), 1)
+        # an unlisted coin must be a clean error, not a crash
+        from coinsph import ApiError
+        api2 = CoinsPH()
+        api2._request = lambda *a, **k: {"code": -100011, "msg": "Not supported symbols"}
+        with self.assertRaises(ApiError):
+            api2.klines("AVAXPHP", "15m", 10)
+        print("  [hardening] backtest history pages back past 1000 candles; unlisted coin is a clean error")
+
     def test_switch_to_bigger_candles_looks_at_once(self):
         # Switching 1m -> 30m used to leave the bot silent until the next 30m candle started,
         # because the last 1m candle's start time was later than the current 30m candle's start.

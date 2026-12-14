@@ -1,7 +1,7 @@
 {
   "mode": "paper",
-  "timeframe": "5m",
-  "coins": ["BTCPHP", "ETHPHP", "XRPPHP", "SOLPHP", "DOGEPHP", "ADAPHP", "LINKPHP", "AVAXPHP", "BNBPHP", "SHIBPHP"],
+  "timeframe": "1m",
+  "coins": ["BTCPHP", "ETHPHP", "XRPPHP", "SOLPHP", "DOGEPHP", "ADAPHP", "LINKPHP", "BNBPHP", "SHIBPHP"],
 
   "paper_balance_quote": 10000,
 

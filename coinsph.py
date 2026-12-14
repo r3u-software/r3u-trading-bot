@@ -117,6 +117,8 @@ class CoinsPH:
         if end_time is not None:
             p["endTime"] = int(end_time)
         rows = self._request("GET", "/openapi/quote/v1/klines", p)
+        if not isinstance(rows, list):           # e.g. {"code": -100011, "msg": "Not supported symbols"}
+            raise ApiError(400, str(rows))
         return [
             {"t": int(r[0]), "o": float(r[1]), "h": float(r[2]), "l": float(r[3]),
              "c": float(r[4]), "v": float(r[5]), "qv": float(r[7])}
@@ -141,24 +143,24 @@ class CoinsPH:
         return aggregate(rows, n)
 
     def history(self, symbol, interval, days):
-        """Paged download of `days` of candles (oldest first)."""
+        """Download `days` of candles (oldest first). Coins.ph ignores startTime and always returns the latest
+        1000 candles, so this pages backwards with endTime until it reaches the start."""
         base = interval if interval in NATIVE_INTERVALS else "1m"
-        step_ms = interval_minutes(base) * 60_000
         end = int(time.time() * 1000)
         start = end - days * 86_400_000
-        out = []
-        cursor = start
-        while cursor < end:
-            rows = self._raw_klines(symbol, base, 1000, start_time=cursor)
+        got = {}
+        page_end = None
+        for _ in range(400):                     # safety stop: 400 pages is far more than 60 days of 1m
+            rows = self._raw_klines(symbol, base, 1000, end_time=page_end)
             if not rows:
                 break
-            out.extend(r for r in rows if not out or r["t"] > out[-1]["t"])
-            nxt = rows[-1]["t"] + step_ms
-            if nxt <= cursor:
+            for r in rows:
+                got[r["t"]] = r
+            first = min(r["t"] for r in rows)
+            if first <= start or len(rows) < 1000 or (page_end is not None and first >= page_end):
                 break
-            cursor = nxt
-            if len(rows) < 1000:
-                break
+            page_end = first - 1
+        out = [got[t] for t in sorted(got) if t >= start]
         if base != interval:
             out = aggregate(out, interval_minutes(interval))
         return out

@@ -542,6 +542,11 @@ function renderHeader(){
   const bn=$("#banner"); const msg=FLASH.until>Date.now()?FLASH.text:D.paused_by_you?"⏸ New trades are paused. Open trades still have their target and stop watched.":s.halted_reason?"⏸ "+s.halted_reason:"";
   bn.style.display=msg?"block":"none";bn.textContent=msg;
 }
+function closestHint(){
+  const S=(D.signals&&D.signals.coins)||{}; const rows=Object.entries(S).filter(([k,v])=>v&&v.total).sort((a,b)=>b[1].passed-a[1].passed);
+  if(!rows.length)return "";
+  const [sym,v]=rows[0]; const miss=(v.checks||[]).filter(c=>!c.ok).map(c=>c.name);
+  return `<div style="margin-top:10px;font-size:12.5px">Watching ${rows.length} coins. Closest to a buy: <b>${esc(sym)}</b> ${v.passed}/${v.total}${miss.length?" · still missing: "+esc(miss.slice(0,3).join(", ")):""}. It can take hours for a setup to line up.</div>`}
 function renderOverview(){
   const s=D.status, eq=(D.equity||[]).map(p=>[p.t,p.equity]);
   const st=stats(D.trades||[],eq,s&&s.start_balance);
@@ -566,7 +571,7 @@ function renderOverview(){
       <div class="track"><div class="entry" style="left:${en}%"></div><div class="now" style="left:${pos}%"></div></div>
       <div class="ends num"><span>stop ${px(p.sl)}</span><span>entry ${px(p.entry)} · now ${px(p.price)}</span><span>target ${px(p.tp)}</span></div></div>`}).join("")+
     W.map(([sym,o])=>`<div class="ptk"><div class="top"><span class="sym">${esc(sym)}</span><span class="pill">buy order waiting</span></div><div class="ends num" style="margin-top:8px"><span>limit ${px(o.price)} · ${money(o.reserved)} ${Q}</span><span>placed ${ago(o.placed)}</span></div></div>`).join("")
-    :`<div class="empty">No open trades.<br>The bot buys only when every check passes.</div>`;
+    :`<div class="empty">No open trades.<br>The bot buys only when every check passes.${closestHint()}</div>`;
   $("#feedMini").innerHTML=feedHTML((D.decisions||[]).slice(-6).reverse())||`<div class="empty">Decisions will appear here once the bot runs.<br>Start it with <code>python bot.py</code></div>`;
   const by={};(D.trades||[]).forEach(t=>{by[t.symbol]=by[t.symbol]||[t.symbol,0,0];by[t.symbol][1]+=t.pnl;by[t.symbol][2]++});
   barChart($("#coinbars"),Object.values(by).sort((a,b)=>b[1]-a[1]).slice(0,10));
