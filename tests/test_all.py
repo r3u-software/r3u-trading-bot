@@ -716,6 +716,26 @@ class Hardening(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
         print("  [hardening] bad Content-Length and a missing page file are handled")
 
+    def test_switch_to_bigger_candles_looks_at_once(self):
+        # Switching 1m -> 30m used to leave the bot silent until the next 30m candle started,
+        # because the last 1m candle's start time was later than the current 30m candle's start.
+        from common import Journal
+        b = botmod.Bot(self._cfg("paper"), self.log, journal=Journal(self.log, os.path.join(self.tmp, "logs")))
+        b.cfg["_config_path"] = None
+        b.state["last_bucket"] = 1_800_000_000_000
+        old = botmod.TF_REQUEST
+        botmod.TF_REQUEST = os.path.join(self.tmp, "timeframe-request.json")
+        try:
+            with open(botmod.TF_REQUEST, "w", encoding="utf-8") as f:
+                json.dump({"timeframe": "30m"}, f)
+            with self.assertRaises(botmod.SwitchTimeframe):
+                b.check_timeframe_request()
+        finally:
+            botmod.TF_REQUEST = old
+        self.assertEqual(b.state["last_bucket"], 0)
+        self.assertEqual(b.state["last_scan"], 0)
+        print("  [hardening] switching to bigger candles resets the candle marker")
+
     def test_light_and_dark_theme_present(self):
         for name in ("index.html", "demo.html"):
             with open(os.path.join(HERE, "dashboard-web", name), encoding="utf-8") as f:

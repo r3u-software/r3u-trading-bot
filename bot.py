@@ -70,6 +70,7 @@ class Bot:
         self.rules = {}
         self.j = journal or Journal(log)
         self.signals = {}
+        self._status_at = 0
         # Demo (paper) and actual-trade (live) keep separate files, so one never overwrites the other's trades.
         base, ext = os.path.splitext(STATE_FILE)
         self.state_path = STATE_FILE if not self.live else base + "-live" + ext
@@ -172,6 +173,7 @@ class Bot:
         for sym, p in self.state["positions"].items():
             bid = tickers.get(sym, (p["entry"], 0))[0]
             pos[sym] = dict(p, price=bid, upnl=p["qty"] * bid - p["cost"])
+        self._status_at = self.now()
         self.j.write("status.json", {
             "updated": self.now(), "mode": self.cfg["mode"], "timeframe": self.cfg["timeframe"],
             "quote": self.quote_asset(), "coins": self.active(), "equity": eq, "cash": cash,
@@ -294,9 +296,9 @@ class Bot:
             self.check_timeframe_request()
             try:
                 self.check_scanner_requests()
+                self.tick()                 # first: prices, stops and the dashboard stay fresh
                 if self.scan_due():
-                    self.scan_markets()
-                self.tick()
+                    self.scan_markets()     # slow (many requests); it keeps watching open trades while it runs
             except KeyboardInterrupt:
                 raise
             except ApiError as e:
@@ -373,6 +375,7 @@ class Bot:
                         + (f" The {kept} open trade{'s' if kept != 1 else ''} keep{'s' if kept == 1 else ''} the "
                            "target and stop-loss they were opened with." if kept else ""))
         self.state["last_scan"] = 0          # rescan on the new candles
+        self.state["last_bucket"] = 0        # look at the new candles at once (a 30m candle starts before the last 1m one)
         self.save()
         raise SwitchTimeframe(want)
 
@@ -512,7 +515,9 @@ class Bot:
         chosen += [x for x in full if x[1] not in st["coins"]][:sc["candidates"]]
         need = warmup(self.cfg) + 5
         charts = {}
-        for _, sym, stats in chosen:
+        for n, (_, sym, stats) in enumerate(chosen):
+            if n and n % 3 == 0:
+                self.watch_open_trades()
             try:
                 candles = [c for c in self.api.klines(sym, self.cfg["timeframe"], need)
                            if c["t"] < now // self.tf_ms * self.tf_ms]
@@ -559,6 +564,19 @@ class Bot:
         self.log.info("Scanner: %d pairs checked; top: %s", len(ranked),
                       ", ".join(f"{r['symbol']} {r['score']}" for r in ranked[:5]))
 
+    def watch_open_trades(self):
+        """Called during a long scan so a stop-loss or target is never left waiting for it to finish."""
+        if not (self.state["positions"] or self.state["pending"]):
+            return
+        try:
+            tickers = self.api.book_tickers()
+            now = self.now()
+            self.manage_pending(tickers, now)
+            self.manage_positions(tickers, now)
+            self.save()
+        except ApiError as e:
+            self.log.warning("Could not check open trades during the scan (%s).", e)
+
     def tick(self):
         tickers = self.api.book_tickers()
         now = self.now()
@@ -578,8 +596,10 @@ class Bot:
             eq, cash = self.equity(tickers)
             self.j.equity(now, eq, cash)
             self.write_status(tickers, eq, cash)
-        elif self.state["positions"] or self.state["pending"] or not os.path.exists(
-                os.path.join(self.j.dir, "status.json")):
+        elif (self.state["positions"] or self.state["pending"] or not self.live
+              or now - self._status_at >= 45_000
+              or not os.path.exists(os.path.join(self.j.dir, "status.json"))):
+            # keep "updated Ns ago" fresh on the dashboard, also on slow candles (15m, 30m)
             self.write_status(tickers)
         self.save()
 
