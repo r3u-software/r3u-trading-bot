@@ -505,7 +505,7 @@ class Bot:
         for sym in universe:
             bid, ask = books.get(sym, (0, 0))
             stats = scanner.market_stats(t24.get(sym, {}), bid, ask)
-            why = scanner.prefilter(stats, self.cfg)
+            why = scanner.prefilter(stats, self.cfg) or scanner.stable_reason(sym)
             if why and sym not in st["coins"]:
                 rows.append(scanner.score(sym, stats, None, self.cfg))
             else:

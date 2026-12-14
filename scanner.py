@@ -52,6 +52,17 @@ def market_stats(t24, bid, ask):
             "last": f("lastPrice"), "spread": spread}
 
 
+STABLECOINS = {"USDT", "USDC", "USDP", "DAI", "TUSD", "FDUSD", "BUSD", "PYUSD", "USDD", "USDE", "EURT", "XSGD"}
+
+
+def stable_reason(symbol, quote="PHP"):
+    """Stablecoins move about 0.01% per candle, far less than the trading fees, so they can never pay."""
+    base = symbol[:-len(quote)] if symbol.endswith(quote) else symbol
+    if base.upper() in STABLECOINS:
+        return f"{base} is a stablecoin: its price barely moves, so a trade can never beat the fees"
+    return None
+
+
 def prefilter(stats, cfg):
     """Cheap checks before downloading candles. Returns a reason string if the pair is too thin."""
     r, s = cfg["risk"], settings(cfg)
@@ -72,7 +83,7 @@ def score(symbol, stats, ind, cfg):
     row = {"symbol": symbol, "score": 0, "ok": False, "verdict": "unknown", "tags": [],
            "vol24": stats["vol24"], "trades24": stats["trades24"], "change24": stats["change24"],
            "spread": stats["spread"], "price": stats["last"], "rsi": None, "atr_pct": None, "parts": {}}
-    why = prefilter(stats, cfg)
+    why = prefilter(stats, cfg) or stable_reason(symbol)
     i = len(ind.c) - 1 if ind else -1
     if why is None and (i < st["trend_slope_bars"] or math.isnan(ind.ema_slow[i]) or math.isnan(ind.rsi[i])
                         or math.isnan(ind.atr[i])):

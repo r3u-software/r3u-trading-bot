@@ -808,6 +808,19 @@ class Hardening(unittest.TestCase):
             urllib.request.urlopen = real
         print("  [hardening] a bad API key gives a clear error, not a crash")
 
+    def test_stablecoins_are_never_suggested(self):
+        import scanner
+        cfg = load_config(os.path.join(HERE, "config.json"))
+        for sym in ("USDTPHP", "USDCPHP", "DAIPHP"):
+            self.assertIsNotNone(scanner.stable_reason(sym), sym)
+        for sym in ("BTCPHP", "ENAPHP", "HYPEPHP", "XRPPHP"):
+            self.assertIsNone(scanner.stable_reason(sym), sym)
+        stats = {"vol24": 5e8, "trades24": 13000, "change24": 0.0, "last": 64.0, "spread": 0.02}
+        row = scanner.score("USDTPHP", stats, None, cfg)
+        self.assertFalse(row["ok"])
+        self.assertEqual(row["score"], 0)
+        print("  [hardening] stablecoins (USDT, USDC...) are never scored or suggested")
+
     def test_switch_to_bigger_candles_looks_at_once(self):
         # Switching 1m -> 30m used to leave the bot silent until the next 30m candle started,
         # because the last 1m candle's start time was later than the current 30m candle's start.
