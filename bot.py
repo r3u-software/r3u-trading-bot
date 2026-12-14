@@ -927,6 +927,10 @@ def check_live(cfg, log):
             hint = "\nCoins.ph does not know this API key. Check COINS_API_KEY in .env: copy it again from Coins.ph, with no quotes or spaces."
         elif "-1022" in str(e) or "ignature" in str(e):
             hint = "\nThe signature was rejected. Check COINS_API_SECRET in .env: it must be the secret, not the key."
+        elif "-1020" in str(e):
+            hint = ("\nThe key is valid, but it is not allowed to read your account balance. On Coins.ph, edit this API key "
+                    "and also tick 'Enable Account' (keep 'Enable Crypto Wallet' and 'Enable Fiat' OFF), then run this again. "
+                    "The bot needs the balance to size trades and to sell what it really holds.")
         elif "-2015" in str(e) or "IP" in str(e):
             hint = "\nCoins.ph refused this PC. Your public IP may have changed: update the IP whitelist on the key."
         raise SystemExit(f"Coins.ph refused the key: {e}{hint}")
@@ -938,7 +942,10 @@ def check_live(cfg, log):
     print("Not tradable:", [c for c in cfg["coins"] if c not in ok])
     if ok:
         sym = ok[0]
-        print("Fee rate for", sym, "(maker, taker):", api.trade_fee(sym))
+        try:
+            print("Fee rate for", sym, "(maker, taker):", api.trade_fee(sym))
+        except ApiError as e:
+            print("Fee rate could not be read (", e, ") - the bot will use the fees in config.json.")
         rule = SymbolRules(info[sym])
         bid = api.book_tickers()[sym][0]
         price = rule.price(bid * 0.8)
