@@ -1,0 +1,9 @@
+# This folder is the public GitHub Pages site. It holds page files only.
+# Bot data, keys and logs live on your PC and must never be copied here.
+*.json
+!manifest.webmanifest
+*.jsonl
+*.csv
+*.log
+.env
+.dashboard-secret

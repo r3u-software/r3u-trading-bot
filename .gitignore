@@ -1,0 +1,27 @@
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+.dashboard-secret
+config.local.json
+
+# Bot data
+logs/
+data/
+state.json
+trades.csv
+STOP
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Python downloaded by RUN-BOT.bat, and its first-run marker
+python/
+.setup-done
+logs-selftest.txt
+state*.json
+*.corrupt-*
+__pycache__/

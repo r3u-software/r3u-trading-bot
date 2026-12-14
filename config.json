@@ -1,0 +1,74 @@
+{
+  "mode": "paper",
+  "timeframe": "5m",
+  "coins": ["BTCPHP", "ETHPHP", "XRPPHP", "SOLPHP", "DOGEPHP", "ADAPHP", "LINKPHP", "AVAXPHP", "BNBPHP", "SHIBPHP"],
+
+  "paper_balance_quote": 10000,
+
+  "risk": {
+    "per_trade_pct": 10,
+    "max_trade_quote": 2000,
+    "max_risk_per_trade_pct": 1.0,
+    "max_open_trades": 4,
+    "daily_loss_limit_pct": 3.0,
+    "min_24h_volume_quote": 1000000,
+    "max_spread_pct": 0.25,
+    "cooldown_minutes_after_loss": 60
+  },
+
+  "strategy": {
+    "ema_fast": 50,
+    "ema_slow": 200,
+    "trend_slope_bars": 10,
+    "rsi_period": 14,
+    "rsi_max": 40,
+    "bb_period": 20,
+    "bb_std": 2.0,
+    "require_green_candle": true,
+    "use_macd": true,
+    "macd_fast": 12,
+    "macd_slow": 26,
+    "macd_signal": 9,
+    "use_volume": true,
+    "volume_period": 20,
+    "volume_mult": 1.0,
+    "atr_period": 14,
+    "sl_atr": 1.5,
+    "tp_atr": 2.5,
+    "max_sl_pct": 3.0,
+    "min_tp_pct": 0.6,
+    "min_tp_fee_multiple": 3,
+    "entry_timeout_minutes": 10,
+    "max_hold_minutes": 240
+  },
+
+  "fees": {
+    "maker_pct": 0.10,
+    "taker_pct": 0.15,
+    "stop_slippage_pct": 0.15,
+    "read_real_fees_in_live": true
+  },
+
+  "scanner": {
+    "enabled": true,
+    "every_minutes": 30,
+    "candidates": 15,
+    "min_trades_24h": 300,
+    "min_score": 60,
+    "suggest_top": 3,
+    "auto_pick": false,
+    "swap_margin": 10,
+    "max_swaps_per_scan": 1,
+    "dismiss_hours": 24
+  },
+
+  "poll_seconds": 15,
+
+  "dashboard": {
+    "port": 8787,
+    "pin": "",
+    "allow_phone": false,
+    "allowed_origins": ["https://r3u-software.github.io"],
+    "pages_url": ""
+  }
+}
