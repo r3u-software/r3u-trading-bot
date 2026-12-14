@@ -139,7 +139,8 @@ The `dashboard-web` folder holds only the page files: no keys, no bot code, no t
 3. In the repo, go to **Settings → Pages**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`.
 4. Your page will be at `https://r3u-software.github.io/r3u-scalper/`.
 5. Make sure `.env` has `DASHBOARD_PIN` set, and that `allowed_origins` in `config.json` lists `https://r3u-software.github.io` (it does by default). Restart the bot.
-6. Open the page. It asks for the bot address and PIN:
+6. `RUN-BOT.bat` now opens this GitHub page for you (`pages_url` in `config.json`) with the bot address already filled in, so you only type the PIN. If no PIN is set, it opens the local page `http://127.0.0.1:8787` instead.
+7. Open the page yourself if needed. It asks for the bot address and PIN:
    - on the PC itself, use `http://127.0.0.1:8787`
    - on your phone, use your Tailscale address from above (an `https://` address is required, because a GitHub page can't talk to a plain `http://` address on your Wi-Fi)
 

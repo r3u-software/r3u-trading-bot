@@ -743,6 +743,47 @@ class Hardening(unittest.TestCase):
             api2.klines("AVAXPHP", "15m", 10)
         print("  [hardening] backtest history pages back past 1000 candles; unlisted coin is a clean error")
 
+    def test_bat_opens_github_page_with_local_address(self):
+        import threading
+        import dashboard as dash
+        opened = []
+        cfg = load_config(os.path.join(HERE, "config.json"))
+        self.assertEqual(cfg["dashboard"]["pages_url"], "https://r3u-software.github.io/r3u-scalper/")
+        os.environ["DASHBOARD_PIN"] = "739204"
+        real_open, real_timer, real_serve = dash.webbrowser.open, dash.threading.Timer, dash.ThreadingHTTPServer
+        tmp = tempfile.mkdtemp()
+        old_logs, old_here = dash.LOGS, dash.HERE
+        dash.LOGS, dash.HERE = tmp, tmp
+
+        class Stop(Exception):
+            pass
+
+        class FakeServer:
+            def __init__(self, *a, **k):
+                pass
+
+            def serve_forever(self):
+                raise Stop()
+        dash.ThreadingHTTPServer = FakeServer
+        dash.threading.Timer = lambda delay, fn: type("T", (), {"start": lambda self: fn()})()
+        dash.webbrowser.open = lambda url: opened.append(url)
+        try:
+            with self.assertRaises(Stop):
+                dash.serve(cfg, open_browser=True)
+            self.assertEqual(opened, ["https://r3u-software.github.io/r3u-scalper/?bot=http://127.0.0.1:8787"])
+            # without a PIN the GitHub page can't connect, so the local page opens instead
+            os.environ["DASHBOARD_PIN"] = ""
+            opened.clear()
+            with self.assertRaises(Stop):
+                dash.serve(cfg, open_browser=True)
+            self.assertEqual(opened, ["http://127.0.0.1:8787"])
+        finally:
+            os.environ.pop("DASHBOARD_PIN", None)
+            dash.webbrowser.open, dash.threading.Timer, dash.ThreadingHTTPServer = real_open, real_timer, real_serve
+            dash.LOGS, dash.HERE = old_logs, old_here
+            shutil.rmtree(tmp, ignore_errors=True)
+        print("  [hardening] the bat opens the GitHub page filled with this PC's address (local page if no PIN)")
+
     def test_switch_to_bigger_candles_looks_at_once(self):
         # Switching 1m -> 30m used to leave the bot silent until the next 30m candle started,
         # because the last 1m candle's start time was later than the current 30m candle's start.
