@@ -780,7 +780,7 @@ async function doLogin(e){e.preventDefault();$("#lgerr").textContent="";
   try{const r=await fetch(BASE+"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin:$("#pin").value})});
     const j=await r.json(); if(!j.token){$("#lgerr").textContent=j.error||"Could not log in";return}
     TOKEN=j.token;lsSet("r3u_token",TOKEN);$("#pin").value="";$("#login").classList.remove("on");load();
-  }catch(err){$("#lgerr").textContent="Can't reach the bot at that address. Is it running, and is the address right?"}}
+  }catch(err){$("#lgerr").textContent="Can't reach the bot at that address. Check: (1) the bot window is open, (2) the address is exactly what the bot printed, e.g. http://127.0.0.1:8787, (3) DASHBOARD_PIN (6+ characters) is set in the bot's .env file and you restarted the bot. Without a PIN set there, this page is not allowed to connect."}}
 let TF_WANT=null; const FLASH={text:"",until:0};
 function flash(t,ms=5000){FLASH.text=t;FLASH.until=Date.now()+ms;const bn=$("#banner");bn.style.display=t?"block":"none";bn.textContent=t}
 function renderTf(){
